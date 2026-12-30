@@ -27,19 +27,19 @@ Nothing else. The plugin ships with a Discord application id and starts publishi
 
 ## Install
 
-**New in v0.4.0.** Edit privacy, header, and artwork in Orca’s plugin settings. Changes apply while the plugin runs. In `full` mode, the Discord card updates when the focused workspace changes.
+**New in v0.4.1.** The worker now waits up to one second for Discord to clear your activity on shutdown. Git URL and catalog installs share the same plugin key.
 
 Open **Settings → Plugins → Add plugin → From a Git URL…**, paste the release URL, and approve the requested permissions.
 
 ```text
-https://github.com/LuticaCANARD/orca-discord-presence.git#v0.4.0
+https://github.com/LuticaCANARD/orca-discord-presence.git#v0.4.1
 ```
 
-If you install through **Catalog sources…**, enter the repository URL in **Git URL** and `v0.4.0` in **Git ref**. Choose **Add source**, then open **Discord Presence** in the catalog to install it.
+If you install through **Catalog sources…**, enter the repository URL in **Git URL** and `v0.4.1` in **Git ref**. Choose **Add source**, then open **Discord Presence** in the catalog to install it.
 
-**Upgrading from v0.3.1.** Update Orca to 1.4.246 or later first. If you use the catalog pinned to `v0.3.1`, add the `v0.4.0` source so Orca can offer the new version. Review the updated permissions if Orca prompts you.
+**Upgrading from an older catalog.** Use Orca 1.4.246 or later. Before switching to `v0.4.1`, save your settings and disable the old instance. The catalog key changed, so review permissions and restore your settings as described [below](#the-settings-file).
 
-[Release notes](https://github.com/LuticaCANARD/orca-discord-presence/releases/tag/v0.4.0)
+[Release notes](https://github.com/LuticaCANARD/orca-discord-presence/releases/tag/v0.4.1)
 
 ## What gets published
 
@@ -135,7 +135,7 @@ Open **Settings → Plugins → Discord Presence** to edit the settings. Changes
 
 You can also edit the stored JSON directly. Restart Orca or reload the plugin after a direct file edit.
 
-**Switching from the old catalog.** The published v0.4.0 catalog uses `lutica-canard.discord-presence`. This checkout uses `luticacanard.discord-presence`, the same key as a Git URL install. A folder install uses `local.discord-presence`. Orca keeps settings and approvals separately for each key. Before switching, record your settings, disable the old instance, then review permissions and restore your settings in the new one. Check privacy before enabling publication. For an older installation, substitute its key in the paths below.
+**Switching from the old catalog.** The published v0.4.0 catalog uses `lutica-canard.discord-presence`. The v0.4.1 catalog uses `luticacanard.discord-presence`, the same key as a Git URL install. A folder install uses `local.discord-presence`. Orca keeps settings and approvals separately for each key. Before switching, record your settings, disable the old instance, then review permissions and restore your settings in the new one. Check privacy before enabling publication. For an older installation, substitute its key in the paths below.
 
 | Platform | Path |
 | --- | --- |

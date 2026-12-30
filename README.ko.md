@@ -27,19 +27,19 @@ TypeScript로 작성되었고 런타임 의존성이 없다. Discord Rich Presen
 
 ## 설치
 
-**v0.4.0의 새 기능.** Orca 플러그인 설정에서 공개 범위, 헤더, 이미지를 바꾸면 실행 중에 반영된다. `full` 모드에서는 포커스된 워크스페이스가 바뀔 때 Discord 카드가 갱신된다.
+**v0.4.1 변경 사항** 워커가 종료될 때 Discord의 상태 삭제 응답을 최대 1초 기다린다. Git URL 설치와 카탈로그 설치는 같은 플러그인 키를 사용한다.
 
 **Settings → Plugins → Add plugin → From a Git URL…**에서 아래 릴리스 URL을 붙여 넣고 요청된 권한을 승인한다.
 
 ```text
-https://github.com/LuticaCANARD/orca-discord-presence.git#v0.4.0
+https://github.com/LuticaCANARD/orca-discord-presence.git#v0.4.1
 ```
 
-**Catalog sources…**에서 설치하려면 **Git URL**에 저장소 주소를, **Git ref**에 `v0.4.0`을 입력한다. **Add source**를 누른 뒤 카탈로그에서 **Discord Presence**를 열어 설치한다.
+**Catalog sources…**에서 설치하려면 **Git URL**에 저장소 주소를, **Git ref**에 `v0.4.1`을 입력한다. **Add source**를 누른 뒤 카탈로그에서 **Discord Presence**를 열어 설치한다.
 
-**v0.3.1에서 업데이트하기.** 먼저 Orca를 1.4.246 이상으로 업데이트한다. 카탈로그를 `v0.3.1`로 고정해 사용 중이라면 `v0.4.0` 소스를 추가한다. Orca에서 권한 검토를 요청하면 변경된 권한을 확인한다.
+**이전 카탈로그에서 업데이트하기** Orca 1.4.246 이상에서 `v0.4.1`로 전환하기 전에 설정을 기록하고 기존 플러그인을 끈다. 카탈로그 키가 바뀌었으므로 [설정 파일 안내](#설정-파일)에 따라 권한을 검토하고 설정을 복원한다.
 
-[릴리스 노트](https://github.com/LuticaCANARD/orca-discord-presence/releases/tag/v0.4.0)
+[릴리스 노트](https://github.com/LuticaCANARD/orca-discord-presence/releases/tag/v0.4.1)
 
 ## 게시되는 내용
 
@@ -135,7 +135,7 @@ Rich Presence 애플리케이션 id는 공개 식별자다. 모든 클라이언�
 
 저장된 JSON을 직접 편집할 수도 있다. 파일을 직접 편집한 뒤에는 Orca를 다시 시작하거나 플러그인을 다시 로드한다.
 
-**기존 카탈로그에서 전환할 때** 배포된 v0.4.0 카탈로그의 키는 `lutica-canard.discord-presence`다. 이 변경이 반영된 카탈로그는 Git URL 설치와 같은 `luticacanard.discord-presence`를 사용한다. 폴더로 설치하면 `local.discord-presence`를 쓴다. Orca는 키별로 설정과 권한을 따로 관리한다. 전환하기 전에 설정을 기록하고 기존 플러그인을 끈다. 새 설치에서 권한을 검토하고 설정을 복원한 뒤 공개 범위를 확인하고 게시를 켠다. 이전 설치의 설정 파일을 찾을 때는 아래 경로에서 키를 바꿔 쓴다.
+**기존 카탈로그에서 전환할 때** 배포된 v0.4.0 카탈로그의 키는 `lutica-canard.discord-presence`다. v0.4.1 카탈로그는 Git URL 설치와 같은 `luticacanard.discord-presence`를 사용한다. 폴더로 설치하면 `local.discord-presence`를 쓴다. Orca는 키별로 설정과 권한을 따로 관리한다. 전환하기 전에 설정을 기록하고 기존 플러그인을 끈다. 새 설치에서 권한을 검토하고 설정을 복원한 뒤 공개 범위를 확인하고 게시를 켠다. 이전 설치의 설정 파일을 찾을 때는 아래 경로에서 키를 바꿔 쓴다.
 
 | 플랫폼 | 경로 |
 | --- | --- |

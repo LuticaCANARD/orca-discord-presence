@@ -27,19 +27,19 @@ TypeScript 製で、実行時の依存関係はない。Discord Rich Presence �
 
 ## インストール
 
-**v0.4.0 の新機能。** Orca のプラグイン設定でプライバシー、ヘッダー、画像を変更すると、実行中に反映される。`full` モードでは、フォーカス中のワークスペースが変わると Discord のカードが更新される。
+**v0.4.1 の変更点。** ワーカーの終了時に Discord のステータス消去の応答を最大 1 秒待つ。Git URL とカタログからのインストールで同じプラグインキーを使う。
 
 **Settings → Plugins → Add plugin → From a Git URL…** を開き、以下のリリース URL を貼り付けて、要求された権限を承認する。
 
 ```text
-https://github.com/LuticaCANARD/orca-discord-presence.git#v0.4.0
+https://github.com/LuticaCANARD/orca-discord-presence.git#v0.4.1
 ```
 
-**Catalog sources…** を使う場合は、**Git URL** にリポジトリの URL、**Git ref** に `v0.4.0` を入力する。**Add source** を押し、カタログで **Discord Presence** を開いてインストールする。
+**Catalog sources…** を使う場合は、**Git URL** にリポジトリの URL、**Git ref** に `v0.4.1` を入力する。**Add source** を押し、カタログで **Discord Presence** を開いてインストールする。
 
-**v0.3.1 からの更新。** 先に Orca を 1.4.246 以降に更新する。カタログを `v0.3.1` に固定して使っている場合は、`v0.4.0` のソースを追加する。Orca に権限の確認を求められたら、変更内容を確認する。
+**旧カタログからの更新。** Orca 1.4.246 以降を使用する。`v0.4.1` に切り替える前に設定を控え、旧プラグインを無効にする。カタログのキーが変わったため、[設定ファイル](#設定ファイル)の説明に従って権限を確認し、設定を復元する。
 
-[リリースノート](https://github.com/LuticaCANARD/orca-discord-presence/releases/tag/v0.4.0)
+[リリースノート](https://github.com/LuticaCANARD/orca-discord-presence/releases/tag/v0.4.1)
 
 ## 公開される内容
 
@@ -135,7 +135,7 @@ Rich Presence のアプリケーション ID は公開された識別子であ�
 
 保存された JSON を直接編集することもできる。ファイルを編集した後は Orca を再起動するか、プラグインを再読み込みする。
 
-**旧カタログからの移行。** 公開済みの v0.4.0 カタログのキーは `lutica-canard.discord-presence`。この変更を含むカタログでは Git URL からのインストールと同じ `luticacanard.discord-presence` を使う。フォルダーからのインストールでは `local.discord-presence` を使う。Orca はキーごとに設定と権限を管理する。移行前に設定を控えて旧プラグインを無効にし、新しいプラグインの権限を確認して設定を復元する。公開範囲を確認してから公開を有効にする。旧設定を探す場合は以下のパスのキーを置き換える。
+**旧カタログからの移行。** 公開済みの v0.4.0 カタログのキーは `lutica-canard.discord-presence`。v0.4.1 のカタログでは Git URL からのインストールと同じ `luticacanard.discord-presence` を使う。フォルダーからのインストールでは `local.discord-presence` を使う。Orca はキーごとに設定と権限を管理する。移行前に設定を控えて旧プラグインを無効にし、新しいプラグインの権限を確認して設定を復元する。公開範囲を確認してから公開を有効にする。旧設定を探す場合は以下のパスのキーを置き換える。
 
 | プラットフォーム | パス |
 | --- | --- |
