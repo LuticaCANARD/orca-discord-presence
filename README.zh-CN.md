@@ -27,19 +27,19 @@
 
 ## 安装
 
-**v0.4.0 的新功能。** 可在 Orca 插件设置中修改隐私级别、标题和图片，改动会在运行时生效。在 `full` 模式下，切换当前工作区时 Discord 卡片会随之更新。
+**v0.4.1 的变化。** 工作进程退出时，插件最多等待 1 秒，接收 Discord 清除状态的响应。通过 Git URL 和目录安装时使用相同的插件标识符。
 
 打开 **Settings → Plugins → Add plugin → From a Git URL…**，粘贴下面的发行版 URL，并批准请求的权限。
 
 ```text
-https://github.com/LuticaCANARD/orca-discord-presence.git#v0.4.0
+https://github.com/LuticaCANARD/orca-discord-presence.git#v0.4.1
 ```
 
-如果使用 **Catalog sources…** 安装，请在 **Git URL** 输入仓库地址，在 **Git ref** 输入 `v0.4.0`。点击 **Add source**，然后在目录中打开 **Discord Presence** 进行安装。
+如果使用 **Catalog sources…** 安装，请在 **Git URL** 输入仓库地址，在 **Git ref** 输入 `v0.4.1`。点击 **Add source**，然后在目录中打开 **Discord Presence** 进行安装。
 
-**从 v0.3.1 升级。** 先将 Orca 更新至 1.4.246 或更高版本。如果目录固定在 `v0.3.1`，请添加 `v0.4.0` 源。如果 Orca 提示审核权限，请查看变更后的权限。
+**从旧目录升级。** 请使用 Orca 1.4.246 或更高版本。切换至 `v0.4.1` 前，请记下设置并停用旧插件。由于目录标识符已更改，请按照[设置文件](#设置文件)中的说明检查权限并恢复设置。
 
-[发行说明](https://github.com/LuticaCANARD/orca-discord-presence/releases/tag/v0.4.0)
+[发行说明](https://github.com/LuticaCANARD/orca-discord-presence/releases/tag/v0.4.1)
 
 ## 会发布哪些内容
 
@@ -135,7 +135,7 @@ Rich Presence 应用 id 是公开标识符——它出现在每个客户端的 I
 
 也可以直接编辑保存的 JSON 文件。直接编辑后，请重启 Orca 或重新加载插件。
 
-**从旧目录迁移。** 已发布的 v0.4.0 目录使用 `lutica-canard.discord-presence`。包含本次更改的目录与通过 Git URL 安装的插件共用 `luticacanard.discord-presence`。从文件夹安装时使用 `local.discord-presence`。Orca 按标识符分别保存设置和授权。迁移前请记下设置并停用旧插件，在新插件中检查权限并恢复设置，确认隐私级别后再开启发布。查找旧设置时，请替换以下路径中的标识符。
+**从旧目录迁移。** 已发布的 v0.4.0 目录使用 `lutica-canard.discord-presence`。v0.4.1 目录与通过 Git URL 安装的插件共用 `luticacanard.discord-presence`。从文件夹安装时使用 `local.discord-presence`。Orca 按标识符分别保存设置和授权。迁移前请记下设置并停用旧插件，在新插件中检查权限并恢复设置，确认隐私级别后再开启发布。查找旧设置时，请替换以下路径中的标识符。
 
 | 平台 | 路径 |
 | --- | --- |
