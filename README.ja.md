@@ -20,7 +20,7 @@ TypeScript 製で、実行時の依存関係はない。Discord Rich Presence �
 
 ## 要件
 
-- プラグインシステムを有効にした Orca `>= 1.4.246`（Settings → Plugins）。最後に検証したのは Orca `1.4.274`。[互換性](#互換性) を参照
+- プラグインシステムを有効にした Orca `>= 1.4.246`（Settings → Plugins）。最後に検証したのは Orca `1.4.327`。[互換性](#互換性) を参照
 - 同じマシン上で動作している Discord **デスクトップ** アプリ（Web クライアントはローカル IPC ソケットを公開しない）
 
 それ以外は何も要らない。プラグインには Discord アプリケーション ID が同梱されており、エージェントが何か動き出した時点で公開を始める。
@@ -135,11 +135,13 @@ Rich Presence のアプリケーション ID は公開された識別子であ�
 
 保存された JSON を直接編集することもできる。ファイルを編集した後は Orca を再起動するか、プラグインを再読み込みする。
 
+**旧カタログからの移行。** 公開済みの v0.4.0 カタログのキーは `lutica-canard.discord-presence`。この変更を含むカタログでは Git URL からのインストールと同じ `luticacanard.discord-presence` を使う。フォルダーからのインストールでは `local.discord-presence` を使う。Orca はキーごとに設定と権限を管理する。移行前に設定を控えて旧プラグインを無効にし、新しいプラグインの権限を確認して設定を復元する。公開範囲を確認してから公開を有効にする。旧設定を探す場合は以下のパスのキーを置き換える。
+
 | プラットフォーム | パス |
 | --- | --- |
-| Linux | `~/.config/Orca/plugins-data/lutica-canard.discord-presence/settings.json` |
-| macOS | `~/Library/Application Support/Orca/plugins-data/lutica-canard.discord-presence/settings.json` |
-| Windows | `%APPDATA%\Orca\plugins-data\lutica-canard.discord-presence\settings.json` |
+| Linux | `~/.config/Orca/plugins-data/luticacanard.discord-presence/settings.json` |
+| macOS | `~/Library/Application Support/Orca/plugins-data/luticacanard.discord-presence/settings.json` |
+| Windows | `%APPDATA%\Orca\plugins-data\luticacanard.discord-presence\settings.json` |
 
 ```json
 {
@@ -181,7 +183,9 @@ Rich Presence のアプリケーション ID は公開された識別子であ�
 
 ## 互換性
 
-Orca [v1.4.274](https://github.com/stablyai/orca/releases/tag/v1.4.274) と Orca `main` の `bc471d51` でプラグインの契約を確認した。マニフェスト形式 2 の設定とフォーカスイベントには Orca 1.4.246 以降が必要。
+Orca [v1.4.327](https://github.com/stablyai/orca/releases/tag/v1.4.327) と Orca `main` の `228c87a2` でプラグインの契約を確認した。マニフェスト形式 2 の設定とフォーカスイベントには Orca 1.4.246 以降が必要。
+
+Orca はワーカーの終了を 2 秒間待つ。プラグインは更新を停止し、Discord にカードの消去を要求する。応答を最大 1 秒待ってから接続を閉じる。Orca の通知が無効でもコマンドは実行され、通知は表示されない。
 
 `full` プライバシーでは、Orca の `workspace.changed` イベントに応じて、通常の更新間隔で Discord カードのワークスペースとブランチを更新する。起動時と **Show Connection Status**、**Reconnect** の実行時にも現在の情報を取得する。
 
@@ -195,7 +199,7 @@ Orca [v1.4.274](https://github.com/stablyai/orca/releases/tag/v1.4.274) と Orca
 
 **作業開始のタイムスタンプはエージェント自身のホストから来る。** `mainAgent.stateStartedAt` はエージェントが動いているマシンで記録されるので、時計がずれた SSH ホストは Discord のタイマーを狂わせうる。このマシンより 1 分以上進んでいる、または 1 日以上古いタイムスタンプは退けられ、ローカルで観測した時点が代わりに使われる。それより小さいずれの時計は、ずれた分だけ経過表示をずらす。
 
-**Linux のソケット探索はヒューリスティックである。** Orca のワーカー環境は `XDG_RUNTIME_DIR` を含まない許可リストなので、`/run/user/<uid>` を `process.getuid()` から組み立て直している。Flatpak と Snap の配置も探索する。
+**Linux のソケット探索はヒューリスティックである。** Orca は `XDG_RUNTIME_DIR` が設定されていればワーカーに渡す。プラグインはそのパスを最初に確認し、続いて `/run/user/<uid>` と一時ディレクトリを探索する。Flatpak と Snap のパスも確認する。
 
 **プラグイン API は上流で EXPERIMENTAL である。** Orca 自身のドキュメントは、`pluginApi` v1 が固まるまで互換性を一切約束していない。現在ローカルソケットを開けるのは、権限モデルにまだ `net:*` という種類がないからにすぎない。ソースにはスコープ付きの種類が計画されていると記されている。将来の Orca がこれを制限すれば、このプラグインが動き続けるには権限の宣言が必要になる。
 

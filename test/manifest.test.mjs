@@ -35,10 +35,15 @@ test('identity fields match the host id grammar', () => {
   assert.equal(manifest.execution, 'trusted-worker')
   assert.equal(manifest.pluginApi, 1)
   assert.match(manifest.id, PLUGIN_ID_RE)
-  assert.match(manifest.publisher, PLUGIN_ID_RE)
-  assert.ok(manifest.id.length <= 64 && manifest.publisher.length <= 64)
+  assert.equal(Object.hasOwn(manifest, 'publisher'), false, 'Orca derives the publisher')
+  assert.ok(manifest.id.length <= 64)
   assert.match(manifest.version, SEMVER_RE)
   assert.match(manifest.engines.orca, ENGINE_RE)
+  const [major, minor, patch] = manifest.engines.orca.slice(2).split('.').map(Number)
+  assert.ok(
+    major > 1 || (major === 1 && (minor > 4 || (minor === 4 && patch >= 246))),
+    'omitting publisher requires Orca >=1.4.246'
+  )
   assert.ok(manifest.name.length >= 1 && manifest.name.length <= 256)
   assert.ok((manifest.description ?? '').length <= 4096)
 })
@@ -126,6 +131,30 @@ const CATEGORY_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 /** `UNSUPPORTED_MARKETPLACE_CATEGORIES` — a listing carrying one is hidden. */
 const UNSUPPORTED_CATEGORIES = ['themes', 'icons', 'icon-themes', 'terminal-themes', 'skills']
 
+// For a GitHub URL Orca derives the publisher from the lowercased repository owner.
+// A user-added catalog can pick a different key, splitting approvals and settings.
+const repo = new URL(manifest.repository)
+const owner = repo.pathname.split('/')[1]
+const pluginKey = `${owner.toLowerCase()}.${manifest.id}`
+
+function marketplaceEntry() {
+  const entry = marketplace.plugins.find((plugin) => plugin.id === pluginKey)
+  assert.ok(entry, `no entry for ${pluginKey}`)
+  return entry
+}
+
+test('Git and catalog installs share the repository owner and plugin key', () => {
+  assert.equal(repo.origin, 'https://github.com')
+  assert.equal(marketplace.owner.toLowerCase(), owner.toLowerCase())
+  assert.match(owner.toLowerCase(), PLUGIN_ID_RE)
+  assert.ok(owner.length <= 64)
+  assert.deepEqual(
+    marketplace.plugins.filter((plugin) => plugin.source.url === `${manifest.repository}.git`)
+      .map((plugin) => plugin.id),
+    [pluginKey]
+  )
+})
+
 test('marketplace index matches the host schema', () => {
   assert.deepEqual(Object.keys(marketplace).sort(), ['name', 'owner', 'plugins'], 'strict object')
   assert.ok(marketplace.name.length >= 1 && marketplace.name.length <= 256)
@@ -137,10 +166,7 @@ test('marketplace index matches the host schema', () => {
 })
 
 test('marketplace entry points at this plugin over an allowed git URL', () => {
-  const entry = marketplace.plugins.find(
-    (plugin) => plugin.id === `${manifest.publisher}.${manifest.id}`
-  )
-  assert.ok(entry, `no entry for ${manifest.publisher}.${manifest.id}`)
+  const entry = marketplaceEntry()
   assert.equal(entry.source.kind, 'git')
   // `isAllowedPluginGitUrl`: HTTPS or SSH only.
   assert.ok(
@@ -154,9 +180,7 @@ test('marketplace entry points at this plugin over an allowed git URL', () => {
 })
 
 test('the marketplace ref pins a tag, not a moving branch', () => {
-  const entry = marketplace.plugins.find(
-    (plugin) => plugin.id === `${manifest.publisher}.${manifest.id}`
-  )
+  const entry = marketplaceEntry()
   // A branch ref re-resolves to whatever HEAD happens to be on the next
   // marketplace refresh, so users would silently drift onto unreleased commits.
   assert.match(
@@ -170,9 +194,7 @@ test('manifest, package, and release tag agree on the version', () => {
   const pkg = JSON.parse(
     readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8')
   )
-  const entry = marketplace.plugins.find(
-    (plugin) => plugin.id === `${manifest.publisher}.${manifest.id}`
-  )
+  const entry = marketplaceEntry()
   // Three places to bump; forgetting one ships a tag whose contents disagree
   // with what the marketplace claims to be installing.
   assert.equal(pkg.version, manifest.version, 'package.json and orca-plugin.json disagree')
@@ -180,15 +202,15 @@ test('manifest, package, and release tag agree on the version', () => {
 })
 
 test('every README tells users to pin the released tag', () => {
-  const entry = marketplace.plugins.find(
-    (plugin) => plugin.id === `${manifest.publisher}.${manifest.id}`
-  )
+  const entry = marketplaceEntry()
   // Without the fragment Orca reads the index off the default branch, so a
   // README that lags the release quietly installs unreleased commits. The
   // translations are checked too: they are the ones a bump forgets.
   const pinned = `${entry.source.url}#v${manifest.version}`
   for (const name of ['README.md', 'README.ko.md', 'README.ja.md', 'README.zh-CN.md']) {
     const readme = readFileSync(fileURLToPath(new URL(`../${name}`, import.meta.url)), 'utf8')
+    assert.ok(readme.includes(`plugins-data/${pluginKey}/settings.json`), name)
+    assert.ok(readme.includes(`plugins-data\\${pluginKey}\\settings.json`), name)
     assert.ok(readme.includes(pinned), `${name} should tell users to paste ${pinned}`)
   }
 })

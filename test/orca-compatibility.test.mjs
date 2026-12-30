@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-import { assessCompatibility } from '../scripts/check-orca-compatibility.mjs'
+import { assessCompatibility, readUpstreamSnapshot } from '../scripts/check-orca-compatibility.mjs'
 
 const baseline = JSON.parse(
   await readFile(new URL('../orca-compatibility.json', import.meta.url), 'utf8')
@@ -28,7 +28,7 @@ test('the Orca compatibility baseline is complete and pinned to Git object ids',
   assert.equal(baseline.upstream, 'stablyai/orca')
   assert.match(baseline.verifiedRelease, /^v\d+\.\d+\.\d+$/)
   assert.match(baseline.verifiedAt, /^\d{4}-\d{2}-\d{2}$/)
-  assert.ok(Object.keys(baseline.contracts).length >= 10)
+  assert.ok(Object.keys(baseline.contracts).length >= 15)
   for (const [path, objectId] of Object.entries(baseline.contracts)) {
     assert.ok(path.startsWith('src/'), path)
     assert.match(objectId, /^[0-9a-f]{40}$/, path)
@@ -100,4 +100,61 @@ test('released and unreleased contract drift name the exact file', () => {
   assert.ok(findings.every((finding) => finding.includes(path)))
   assert.ok(findings.some((finding) => finding.includes(baseline.verifiedRelease)))
   assert.ok(findings.some((finding) => finding.includes('on main')))
+})
+
+test('a missing main blob fails even without a reviewed override', () => {
+  const snapshot = matchingSnapshot()
+  const path = 'src/shared/plugins/events/plugin-events.ts'
+  delete snapshot.mainObjects[path]
+  const findings = assessCompatibility(baseline, snapshot)
+  assert.equal(findings.length, 1)
+  assert.ok(findings[0].includes(path) && findings[0].endsWith('-> missing'))
+})
+
+test('a reviewed main blob never authorizes a different release blob', () => {
+  const snapshot = matchingSnapshot()
+  const path = 'src/shared/plugins/manifest/plugin-manifest.ts'
+  snapshot.releaseObjects[path] = snapshot.mainObjects[path]
+  const findings = assessCompatibility(baseline, snapshot)
+  assert.equal(findings.length, 1)
+  assert.ok(findings[0].includes(path) && findings[0].includes(baseline.verifiedRelease))
+})
+
+test('all main reads use the resolved commit even if the branch moves', async (t) => {
+  const commit = 'e'.repeat(40)
+  const refs = []
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const { pathname, searchParams } = new URL(url)
+    if (pathname.endsWith('/releases/latest')) return Response.json({ tag_name: 'v1.2.3' })
+    if (pathname.endsWith('/commits/main')) return Response.json({ sha: commit })
+    const ref = searchParams.get('ref')
+    refs.push(ref)
+    return Response.json({ sha: ref === commit ? 'b'.repeat(40) : 'a'.repeat(40) })
+  })
+  const snapshot = await readUpstreamSnapshot(baseline)
+  const paths = Object.keys(baseline.contracts)
+  assert.equal(snapshot.mainCommit, commit)
+  assert.equal(refs.length, 2 * paths.length)
+  assert.equal(refs.filter((ref) => ref === 'v1.2.3').length, paths.length)
+  for (const path of paths) {
+    assert.equal(snapshot.mainObjects[path], 'b'.repeat(40))
+    assert.equal(snapshot.releaseObjects[path], 'a'.repeat(40))
+  }
+})
+
+test('a main response without a commit cannot be reviewed', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) =>
+    Response.json(url.endsWith('/releases/latest') ? { tag_name: 'v1.2.3' } : {})
+  )
+  await assert.rejects(readUpstreamSnapshot(baseline), /no valid commit SHA/)
+})
+
+test('all translations identify the reviewed Orca release and main snapshot', async () => {
+  for (const name of ['README.md', 'README.ko.md', 'README.ja.md', 'README.zh-CN.md']) {
+    const text = await readFile(new URL(`../${name}`, import.meta.url), 'utf8')
+    assert.ok(text.includes(`https://github.com/${baseline.upstream}/releases/tag/${baseline.verifiedRelease}`), name)
+    if (baseline.verifiedMain) {
+      assert.ok(text.includes(baseline.verifiedMain.commit.slice(0, 8)), name)
+    }
+  }
 })

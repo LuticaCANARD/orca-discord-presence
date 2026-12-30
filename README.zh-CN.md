@@ -20,7 +20,7 @@
 
 ## 运行要求
 
-- Orca `>= 1.4.246`，并已启用插件系统（Settings → Plugins）——最近一次针对 Orca `1.4.274` 验证，参见[兼容性](#兼容性)
+- Orca `>= 1.4.246`，并已启用插件系统（Settings → Plugins）——最近一次针对 Orca `1.4.327` 验证，参见[兼容性](#兼容性)
 - 在同一台机器上运行 Discord **桌面**客户端（网页版不提供本地 IPC 套接字）
 
 除此之外不需要任何东西。插件自带一个 Discord 应用 id，只要有智能体开始工作就会立即发布状态。
@@ -135,11 +135,13 @@ Rich Presence 应用 id 是公开标识符——它出现在每个客户端的 I
 
 也可以直接编辑保存的 JSON 文件。直接编辑后，请重启 Orca 或重新加载插件。
 
+**从旧目录迁移。** 已发布的 v0.4.0 目录使用 `lutica-canard.discord-presence`。包含本次更改的目录与通过 Git URL 安装的插件共用 `luticacanard.discord-presence`。从文件夹安装时使用 `local.discord-presence`。Orca 按标识符分别保存设置和授权。迁移前请记下设置并停用旧插件，在新插件中检查权限并恢复设置，确认隐私级别后再开启发布。查找旧设置时，请替换以下路径中的标识符。
+
 | 平台 | 路径 |
 | --- | --- |
-| Linux | `~/.config/Orca/plugins-data/lutica-canard.discord-presence/settings.json` |
-| macOS | `~/Library/Application Support/Orca/plugins-data/lutica-canard.discord-presence/settings.json` |
-| Windows | `%APPDATA%\Orca\plugins-data\lutica-canard.discord-presence\settings.json` |
+| Linux | `~/.config/Orca/plugins-data/luticacanard.discord-presence/settings.json` |
+| macOS | `~/Library/Application Support/Orca/plugins-data/luticacanard.discord-presence/settings.json` |
+| Windows | `%APPDATA%\Orca\plugins-data\luticacanard.discord-presence\settings.json` |
 
 ```json
 {
@@ -181,7 +183,9 @@ Rich Presence 应用 id 是公开标识符——它出现在每个客户端的 I
 
 ## 兼容性
 
-已核对 Orca [v1.4.274](https://github.com/stablyai/orca/releases/tag/v1.4.274) 与 Orca `main` 的 `bc471d51` 中的插件接口。清单格式 2 的设置和焦点事件需要 Orca 1.4.246 或更高版本。
+已核对 Orca [v1.4.327](https://github.com/stablyai/orca/releases/tag/v1.4.327) 与 Orca `main` 的 `228c87a2` 中的插件接口。清单格式 2 的设置和焦点事件需要 Orca 1.4.246 或更高版本。
+
+Orca 为工作进程预留了 2 秒的退出时间。插件停止发布状态，向 Discord 请求清除卡片，最多等待 1 秒后关闭连接。关闭 Orca 通知后，命令仍会执行，但不会弹出通知。
 
 在 `full` 隐私级别下，Orca 的 `workspace.changed` 事件会按正常发布间隔更新 Discord 卡片上的工作区和分支。启动时以及运行 **Show Connection Status** 和 **Reconnect** 时也会读取当前信息。
 
@@ -195,7 +199,7 @@ Rich Presence 应用 id 是公开标识符——它出现在每个客户端的 I
 
 **工作开始时间戳来自智能体自身所在的主机。** `mainAgent.stateStartedAt` 由智能体运行所在的机器打上时间戳，因此时钟偏差的 SSH 主机可能会让 Discord 的计时器出现偏移。比本机快一分钟以上或早于一天以上的时间戳会被拒绝，改用本地观察到的时刻；偏差小于这个范围的时钟，会让已用时间的读数偏移相同的量。
 
-**Linux 上的套接字发现是启发式的。** Orca 的工作进程环境是一个不含 `XDG_RUNTIME_DIR` 的白名单，因此 `/run/user/<uid>` 是通过 `process.getuid()` 重建的。Flatpak 和 Snap 的目录布局也会被探测。
+**Linux 上的套接字发现是启发式的。** 如果已设置 `XDG_RUNTIME_DIR`，Orca 会将其传给工作进程。插件会优先检查该路径，然后检查 `/run/user/<uid>` 和临时目录，也会检查 Flatpak 和 Snap 的路径。
 
 **插件 API 在上游仍是 EXPERIMENTAL（实验性）的。** Orca 自己的文档表示，在 `pluginApi` v1 冻结之前不承诺任何兼容性。目前之所以能打开本地套接字，只是因为权限模型还没有 `net:*` 这一种类——源码注释中提到计划引入带作用域的种类。未来的 Orca 可能会对此加以限制，届时插件需要声明相应的权限才能继续工作。
 

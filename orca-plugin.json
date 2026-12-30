@@ -2,7 +2,6 @@
   "manifestVersion": 2,
   "execution": "trusted-worker",
   "id": "discord-presence",
-  "publisher": "lutica-canard",
   "name": "Discord Presence",
   "version": "0.4.0",
   "description": "Publishes what your Orca agent fleet is doing to your Discord status via local Rich Presence IPC.",

@@ -3,7 +3,7 @@
   "owner": "LuticaCANARD",
   "plugins": [
     {
-      "id": "lutica-canard.discord-presence",
+      "id": "luticacanard.discord-presence",
       "source": {
         "kind": "git",
         "url": "https://github.com/LuticaCANARD/orca-discord-presence.git",

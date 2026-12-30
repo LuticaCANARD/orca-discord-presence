@@ -1,30 +1,34 @@
 {
   "upstream": "stablyai/orca",
-  "verifiedRelease": "v1.4.274",
-  "verifiedAt": "2026-11-25",
+  "verifiedRelease": "v1.4.327",
+  "verifiedAt": "2026-12-30",
   "contracts": {
     "src/shared/plugins/workers/plugin-host-api.ts": "2fcb289c6b8b8a3362bb975bceee0f1404ce0927",
-    "src/shared/plugins/events/plugin-events.ts": "1b5ec42706f9edb1642757e50577a18c6c080c81",
+    "src/shared/plugins/events/plugin-events.ts": "c8742c661c2d3f67b64814e3752e86642d6311a2",
     "src/shared/plugins/contributions/plugin-event-contribution.ts": "e8c79b8016473e6f2d5452cc19b85f4846a321fb",
-    "src/shared/plugins/contributions/plugin-settings-contribution.ts": "d66060aa97f0ce86195f0a5796134d5198a7ace6",
+    "src/shared/plugins/contributions/plugin-settings-contribution.ts": "857149d5638442ae5658a88043a1c2c90428f0fb",
     "src/shared/plugins/capabilities/plugin-capabilities.ts": "b2b5e1860307accdd7fe7daaf0c14912406da353",
-    "src/shared/plugins/workers/plugin-host-protocol.ts": "d76b086e544b7e4cb823065e33f1e90906280827",
+    "src/shared/plugins/workers/plugin-host-protocol.ts": "147e67fb244e30152c14a41cbe4d8b3c114f11c1",
     "src/shared/plugins/workers/plugin-worker-orca-api.ts": "05cea4a5c1305e31696853c02c97ea046d0663c7",
-    "src/shared/plugins/manifest/plugin-manifest.ts": "38acbb8056de11e092de61bbad607da1a9179ef0",
-    "src/shared/plugins/catalog/plugin-marketplace.ts": "7ed474cc71d8b7d6c18ef6f834753ec626340664",
-    "src/main/plugins/workers/parent-process/plugin-worker-env.ts": "ecdf74d7e0640d34f8e7fd47f7dd861fc7407bc7",
-    "src/main/plugins/events/plugin-event-delivery.ts": "3aab0dea8cadd8c30445b662299066e64db74a21",
-    "src/main/plugins/runtime/plugin-runtime-binding.ts": "a01089ecbb0c3c4d7eaddda92ddb26fe2d97d133",
+    "src/shared/plugins/manifest/plugin-manifest.ts": "4ad3623942bec57210ad6d33c73b5c9f1e4275a4",
+    "src/shared/plugins/catalog/plugin-marketplace.ts": "fe230ae77772baf424df0681c1860f6795e734dc",
+    "src/main/plugins/workers/parent-process/plugin-worker-env.ts": "9576c863f76b93746cf3b4dfe25278c6108169ec",
+    "src/main/plugins/events/plugin-event-delivery.ts": "5bcdfd167ecdf51aae09ceecef65d9c1306a1c80",
+    "src/main/plugins/runtime/plugin-runtime-binding.ts": "a748dea9a19d3f8cec17d996fabfe45fbddf2955",
     "src/main/plugins/storage/plugin-declared-settings.ts": "c583377d5f6ed17ac5847cecc07a68eeb1d4fa84",
-    "src/main/plugins/workers/child-runtime/plugin-host-runtime.ts": "986dff235e2394905e549a7d457a511177f0480c",
+    "src/main/plugins/workers/child-runtime/plugin-host-runtime.ts": "4887102abe14670c13c95db515939a7adee124ad",
     "src/main/plugins/commands/plugin-command-invocation.ts": "032130620c274a15b927af31b8c0f53dcb7bdddd"
   },
   "verifiedMain": {
-    "commit": "bc471d51c9061fde453ac35656631ecf8dffecda",
-    "note": "Panel icon fallback and MCP server sync do not affect this worker or its contributions",
+    "commit": "228c87a253b61ec8a7bfe5daa49c6dd2bad7cd0a",
+    "note": "Chat apps and their longer shutdown grace are opt-in. Host API minor calculation, watchdog launch and automation wiring preserve this worker's methods, environment and 2 s grace.",
     "contracts": {
-      "src/shared/plugins/manifest/plugin-manifest.ts": "c91948fdbb47d5f282ac85e37c7391fbbecf79f5",
-      "src/main/plugins/runtime/plugin-runtime-binding.ts": "16fb4d1d858a14a37127c9baffd01052d90f2df3"
+      "src/shared/plugins/workers/plugin-host-api.ts": "9928ea057226a97c5ff2e1aceb4c39286085e267",
+      "src/shared/plugins/workers/plugin-host-protocol.ts": "cdd94dd383fa5fa3b0b3e51b436ddcc41402dd53",
+      "src/shared/plugins/manifest/plugin-manifest.ts": "6f11431cbfff6b1cc3fa7c4a0e4d9e9e6c85fdc8",
+      "src/main/plugins/workers/parent-process/plugin-worker-env.ts": "774acd2d14a993541976005832496381fe958442",
+      "src/main/plugins/runtime/plugin-runtime-binding.ts": "360854199ff4cf29eea502686b43a7315efbdcb3",
+      "src/main/plugins/workers/child-runtime/plugin-host-runtime.ts": "d1641154335265d71b17c019743d9e7e4cbc1273"
     }
   }
 }

@@ -20,7 +20,7 @@ TypeScript, no runtime dependencies — the Discord Rich Presence IPC protocol i
 
 ## Requirements
 
-- Orca `>= 1.4.246` with the plugin system enabled (Settings → Plugins) — last verified against Orca `1.4.274`, see [Compatibility](#compatibility)
+- Orca `>= 1.4.246` with the plugin system enabled (Settings → Plugins) — last verified against Orca `1.4.327`, see [Compatibility](#compatibility)
 - The Discord **desktop** app running on the same machine (the web client exposes no local IPC socket)
 
 Nothing else. The plugin ships with a Discord application id and starts publishing as soon as an agent does something.
@@ -135,11 +135,13 @@ Open **Settings → Plugins → Discord Presence** to edit the settings. Changes
 
 You can also edit the stored JSON directly. Restart Orca or reload the plugin after a direct file edit.
 
+**Switching from the old catalog.** The published v0.4.0 catalog uses `lutica-canard.discord-presence`. This checkout uses `luticacanard.discord-presence`, the same key as a Git URL install. A folder install uses `local.discord-presence`. Orca keeps settings and approvals separately for each key. Before switching, record your settings, disable the old instance, then review permissions and restore your settings in the new one. Check privacy before enabling publication. For an older installation, substitute its key in the paths below.
+
 | Platform | Path |
 | --- | --- |
-| Linux | `~/.config/Orca/plugins-data/lutica-canard.discord-presence/settings.json` |
-| macOS | `~/Library/Application Support/Orca/plugins-data/lutica-canard.discord-presence/settings.json` |
-| Windows | `%APPDATA%\Orca\plugins-data\lutica-canard.discord-presence\settings.json` |
+| Linux | `~/.config/Orca/plugins-data/luticacanard.discord-presence/settings.json` |
+| macOS | `~/Library/Application Support/Orca/plugins-data/luticacanard.discord-presence/settings.json` |
+| Windows | `%APPDATA%\Orca\plugins-data\luticacanard.discord-presence\settings.json` |
 
 ```json
 {
@@ -181,7 +183,9 @@ Every key is optional, and `""` means *off* rather than *default*. Restart Orca,
 
 ## Compatibility
 
-Reviewed the plugin contracts in Orca [v1.4.274](https://github.com/stablyai/orca/releases/tag/v1.4.274) and Orca `main` at `bc471d51`. Manifest format 2 requires Orca 1.4.246 or later for this plugin’s settings and focus event.
+Reviewed the plugin contracts in Orca [v1.4.327](https://github.com/stablyai/orca/releases/tag/v1.4.327) and Orca `main` at `228c87a2`. Manifest format 2 requires Orca 1.4.246 or later for this plugin’s settings and focus event.
+
+Orca gives this worker 2 seconds to shut down. The plugin stops publishing, asks Discord to clear the card and waits up to 1 second for a reply before closing the connection. If Orca notifications are disabled, commands still run without a pop-up.
 
 In `full` privacy, Orca’s `workspace.changed` event updates the workspace and branch on the Discord card, subject to the usual publish delay. The same context is read on startup, **Show Connection Status**, and **Reconnect**.
 
@@ -195,7 +199,7 @@ The palette and recorded shortcuts invoke the commands without arguments. Set a 
 
 **The work-start stamp comes from the agent's own host.** `mainAgent.stateStartedAt` is stamped by the machine the agent runs on, so an SSH host with a skewed clock would otherwise move Discord's timer. Stamps more than a minute ahead of this machine or more than a day old are rejected in favour of the locally observed moment; a clock wrong by less than that shifts the elapsed reading by however much it is wrong.
 
-**Linux socket discovery is heuristic.** Orca's worker environment is an allowlist that omits `XDG_RUNTIME_DIR`, so `/run/user/<uid>` is reconstructed from `process.getuid()`. Flatpak and Snap layouts are probed too.
+**Linux socket discovery is heuristic.** Orca forwards `XDG_RUNTIME_DIR` when set. The plugin checks it first, then tries `/run/user/<uid>` and temporary directories. It also checks Flatpak and Snap layouts.
 
 **The plugin API is EXPERIMENTAL upstream.** Orca's own docs promise no compatibility until `pluginApi` v1 freezes. Opening a local socket is possible today only because the capability model has no `net:*` kind yet — the source notes scoped kinds are planned. A future Orca may gate this, and the plugin would need a declared capability to keep working.
 

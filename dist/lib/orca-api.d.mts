@@ -43,18 +43,26 @@ export type MainAgentStatus = {
      */
     stateStartedAt: number;
 };
-export type WorkspaceCreatedPayload = {
+type WorkspaceIdentity = {
     workspaceId: string;
+    /** Optional on older hosts. The list id can differ from the raw event id. */
+    workspaceListId?: string;
+    kind: 'worktree' | 'folder';
+};
+export type WorkspaceCreatedPayload = WorkspaceIdentity & {
     path: string;
     branch: string;
 };
-export type WorkspaceRemovedPayload = {
-    workspaceId: string;
+export type WorkspaceRemovedPayload = WorkspaceIdentity & {
     path: string;
 };
 export type AgentStatusChangedPayload = {
     workspaceId: string | null;
+    workspaceListId?: string;
     paneKey: string;
+    terminalId?: string;
+    title?: string;
+    sessionId?: string;
     /**
      * The *combined* status, which is what the pane shows the user: `working`
      * while the main agent **or any live subagent** works. So a settled main
@@ -85,10 +93,12 @@ export type PluginEventName = keyof PluginEventMap;
  * worktree, in which case the host returns null rather than an empty object.
  */
 export type WorkspaceContext = {
+    workspaceId?: string;
     branch: string;
     displayName: string;
     terminals: Array<{
         id: string;
+        title?: string;
     }>;
 } | null;
 /** JSON is all that crosses the storage and settings boundary. */
@@ -221,3 +231,4 @@ export interface OrcaPluginApi {
     grantedCapabilities: readonly PluginCapabilityKind[];
     log(message: string): void;
 }
+export {};

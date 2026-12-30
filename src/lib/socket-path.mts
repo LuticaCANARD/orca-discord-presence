@@ -5,11 +5,8 @@
  * counts up from 0 for each concurrently running client. Where that endpoint
  * lives depends on the platform and on how Discord was packaged.
  *
- * The hard case is Linux under Orca. The plugin worker's environment is an
- * allowlist (see Orca's `plugin-worker-env.ts`) that deliberately omits
- * `XDG_RUNTIME_DIR` — the variable that normally points at `/run/user/<uid>`,
- * where the socket actually is. So we reconstruct that path from the uid
- * instead of trusting the environment to carry it.
+ * Orca forwards XDG_RUNTIME_DIR if its own session provides it. A worker
+ * launched without it can still find the usual systemd user socket by uid.
  */
 
 import { existsSync } from 'node:fs'
@@ -56,12 +53,7 @@ export function posixRuntimeBases({
   uid?: number | undefined
 }): string[] {
   const bases: string[] = []
-  // Present when Orca's env allowlist grows, or when the plugin runs outside
-  // the worker (tests, manual probing). Cheap to honour, so honour it first.
   pushBase(bases, env['XDG_RUNTIME_DIR'])
-  // Why: the allowlist drops XDG_RUNTIME_DIR today, and this reconstruction is
-  // what makes Linux work at all — `/run/user/<uid>` is where systemd-logind
-  // puts the runtime dir on every mainstream distro.
   if (typeof uid === 'number' && Number.isInteger(uid) && uid >= 0) {
     pushBase(bases, `/run/user/${uid}`)
   }
