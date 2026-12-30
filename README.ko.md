@@ -20,7 +20,7 @@ TypeScript로 작성되었고 런타임 의존성이 없다. Discord Rich Presen
 
 ## 요구 사항
 
-- 플러그인 시스템이 켜진 Orca `>= 1.4.246` (Settings → Plugins). 마지막으로 Orca `1.4.274`에서 확인했다. [호환성](#호환성) 참고
+- 플러그인 시스템이 켜진 Orca `>= 1.4.246` (Settings → Plugins). 마지막으로 Orca `1.4.327`에서 확인했다. [호환성](#호환성) 참고
 - 같은 컴퓨터에서 실행 중인 Discord **데스크톱** 앱 (웹 클라이언트는 로컬 IPC 소켓을 열지 않는다)
 
 그 밖에는 필요 없다. 플러그인에 Discord 애플리케이션 id가 포함되어 있어서, 에이전트가 무언가를 하는 순간부터 게시를 시작한다.
@@ -135,11 +135,13 @@ Rich Presence 애플리케이션 id는 공개 식별자다. 모든 클라이언�
 
 저장된 JSON을 직접 편집할 수도 있다. 파일을 직접 편집한 뒤에는 Orca를 다시 시작하거나 플러그인을 다시 로드한다.
 
+**기존 카탈로그에서 전환할 때** 배포된 v0.4.0 카탈로그의 키는 `lutica-canard.discord-presence`다. 이 변경이 반영된 카탈로그는 Git URL 설치와 같은 `luticacanard.discord-presence`를 사용한다. 폴더로 설치하면 `local.discord-presence`를 쓴다. Orca는 키별로 설정과 권한을 따로 관리한다. 전환하기 전에 설정을 기록하고 기존 플러그인을 끈다. 새 설치에서 권한을 검토하고 설정을 복원한 뒤 공개 범위를 확인하고 게시를 켠다. 이전 설치의 설정 파일을 찾을 때는 아래 경로에서 키를 바꿔 쓴다.
+
 | 플랫폼 | 경로 |
 | --- | --- |
-| Linux | `~/.config/Orca/plugins-data/lutica-canard.discord-presence/settings.json` |
-| macOS | `~/Library/Application Support/Orca/plugins-data/lutica-canard.discord-presence/settings.json` |
-| Windows | `%APPDATA%\Orca\plugins-data\lutica-canard.discord-presence\settings.json` |
+| Linux | `~/.config/Orca/plugins-data/luticacanard.discord-presence/settings.json` |
+| macOS | `~/Library/Application Support/Orca/plugins-data/luticacanard.discord-presence/settings.json` |
+| Windows | `%APPDATA%\Orca\plugins-data\luticacanard.discord-presence\settings.json` |
 
 ```json
 {
@@ -181,7 +183,9 @@ Rich Presence 애플리케이션 id는 공개 식별자다. 모든 클라이언�
 
 ## 호환성
 
-Orca [v1.4.274](https://github.com/stablyai/orca/releases/tag/v1.4.274)와 Orca `main`의 `bc471d51`에서 플러그인 계약을 확인했다. 매니페스트 형식 2의 설정과 포커스 이벤트를 쓰려면 Orca 1.4.246 이상이 필요하다.
+Orca [v1.4.327](https://github.com/stablyai/orca/releases/tag/v1.4.327)와 Orca `main`의 `228c87a2`에서 플러그인 계약을 확인했다. 매니페스트 형식 2의 설정과 포커스 이벤트를 쓰려면 Orca 1.4.246 이상이 필요하다.
+
+Orca는 워커가 종료될 때 2초를 기다린다. 플러그인은 게시를 중단하고 Discord에 카드 삭제를 요청한 뒤 응답을 최대 1초 기다리고 연결을 닫는다. Orca 알림을 꺼도 명령은 실행되며 알림은 표시되지 않는다.
 
 `full` 프라이버시에서는 Orca의 `workspace.changed` 이벤트가 들어오면 기존 게시 간격에 맞춰 Discord 카드의 워크스페이스와 브랜치를 갱신한다. 시작할 때와 **Show Connection Status**, **Reconnect**를 실행할 때도 현재 정보를 읽는다.
 
@@ -195,7 +199,7 @@ Orca [v1.4.274](https://github.com/stablyai/orca/releases/tag/v1.4.274)와 Orca 
 
 **작업 시작 시각은 에이전트 자신의 호스트에서 온다.** `mainAgent.stateStartedAt`은 에이전트가 실행되는 컴퓨터가 찍으므로, 시계가 어긋난 SSH 호스트는 Discord 타이머를 움직일 수 있다. 이 컴퓨터보다 1분 넘게 앞서거나 하루보다 오래된 시각은 버리고 로컬에서 관찰한 시점을 쓴다. 그보다 적게 어긋난 시계는 어긋난 만큼 경과 시간을 밀어낸다.
 
-**Linux 소켓 탐색은 휴리스틱이다.** Orca의 워커 환경은 `XDG_RUNTIME_DIR`을 빼놓은 허용 목록이므로, `/run/user/<uid>`를 `process.getuid()`로 재구성한다. Flatpak과 Snap 배치도 함께 탐색한다.
+**Linux 소켓 탐색은 휴리스틱이다.** Orca는 `XDG_RUNTIME_DIR`이 설정되어 있으면 워커에 전달한다. 플러그인은 이 경로를 먼저 확인한 뒤 `/run/user/<uid>`와 임시 디렉터리를 탐색한다. Flatpak과 Snap 경로도 확인한다.
 
 **플러그인 API는 업스트림에서 EXPERIMENTAL이다.** Orca 자체 문서는 `pluginApi` v1이 고정되기 전까지 호환성을 약속하지 않는다. 지금 로컬 소켓을 열 수 있는 것은 권한 모델에 아직 `net:*` 종류가 없기 때문일 뿐이며, 소스에는 범위가 지정된 종류가 계획되어 있다고 적혀 있다. 앞으로의 Orca가 이를 제한할 수 있고, 그러면 플러그인이 계속 동작하려면 권한을 선언해야 한다.
 

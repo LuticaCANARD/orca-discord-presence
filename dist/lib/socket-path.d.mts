@@ -5,11 +5,8 @@
  * counts up from 0 for each concurrently running client. Where that endpoint
  * lives depends on the platform and on how Discord was packaged.
  *
- * The hard case is Linux under Orca. The plugin worker's environment is an
- * allowlist (see Orca's `plugin-worker-env.ts`) that deliberately omits
- * `XDG_RUNTIME_DIR` — the variable that normally points at `/run/user/<uid>`,
- * where the socket actually is. So we reconstruct that path from the uid
- * instead of trusting the environment to carry it.
+ * Orca forwards XDG_RUNTIME_DIR if its own session provides it. A worker
+ * launched without it can still find the usual systemd user socket by uid.
  */
 /** Discord numbers sockets 0..9; beyond that it stops accepting clients. */
 export declare const IPC_INDEX_LIMIT = 10;

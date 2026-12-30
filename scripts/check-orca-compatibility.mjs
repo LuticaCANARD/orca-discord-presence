@@ -26,7 +26,7 @@ export function assessCompatibility(baseline, snapshot) {
     // ids that were read and judged harmless; anything else on main is drift.
     // A revert back to the released id is fine too — that is the baseline.
     const alsoAccepted = reviewedMain[path]
-    if (main !== expected && main !== alsoAccepted) {
+    if (main !== expected && (!alsoAccepted || main !== alsoAccepted)) {
       const against = alsoAccepted ? `${expected} or reviewed ${alsoAccepted}` : expected
       findings.push(`${path} changed on main: ${against} -> ${main ?? 'missing'}`)
     }
@@ -111,14 +111,18 @@ export async function readUpstreamSnapshot(baseline) {
     throw new Error('GitHub latest release response has no tag_name')
   }
   const paths = Object.keys(baseline.contracts)
-  const [head, releaseObjects, mainObjects] = await Promise.all([
-    githubJson(`/repos/${baseline.upstream}/commits/main`),
+  // All fifteen reads must describe the same commit, even during a push.
+  const head = await githubJson(`/repos/${baseline.upstream}/commits/main`)
+  if (typeof head.sha !== 'string' || !/^[0-9a-f]{40}$/.test(head.sha)) {
+    throw new Error('GitHub main response has no valid commit SHA')
+  }
+  const [releaseObjects, mainObjects] = await Promise.all([
     objectIdsAtRef(baseline.upstream, latest.tag_name, paths),
-    objectIdsAtRef(baseline.upstream, 'main', paths)
+    objectIdsAtRef(baseline.upstream, head.sha, paths)
   ])
   return {
     latestRelease: latest.tag_name,
-    mainCommit: typeof head.sha === 'string' ? head.sha : 'unknown',
+    mainCommit: head.sha,
     releaseObjects,
     mainObjects
   }

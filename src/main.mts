@@ -65,6 +65,8 @@ export const DEFAULT_CLIENT_ID = '1534192299926360234'
 const PUBLISH_DEBOUNCE_MS = 1_500
 /** Discord throttles SET_ACTIVITY at roughly 5 calls / 15s; stay well under. */
 const MIN_PUBLISH_INTERVAL_MS = 4_000
+// Orca allows 2 s for deactivate. A normal Discord command can wait 10 s.
+const SHUTDOWN_CLEAR_MS = 1_000
 const RECONNECT_DELAYS_MS = [15_000, 30_000, 60_000] as const
 
 /**
@@ -684,9 +686,11 @@ class PresenceRuntime {
       return
     }
     try {
+      // A successful call with delivered: false respects Orca's notification switch.
       await this.#orca.host.call('notifications.show', { title, body })
-    } catch (error) {
-      this.#orca.log(`${title}: ${body} (${describeError(error)})`)
+    } catch {
+      // The body can name a workspace. Keep it out of logs even on parent loss.
+      this.#orca.log('could not show Discord Presence notification')
     }
   }
 
@@ -695,12 +699,19 @@ class PresenceRuntime {
     if (this.#disposed) {
       return
     }
+    // Block new publishes while the last SET_ACTIVITY is in flight.
+    this.#disposed = true
+    let timer: NodeJS.Timeout | undefined
     try {
-      await this.#clearPresence()
-    } catch {
-      // Nothing actionable during teardown.
+      const deadline = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, SHUTDOWN_CLEAR_MS)
+      })
+      await Promise.race([this.#clearPresence(), deadline])
+    } finally {
+      clearTimeout(timer)
+      // close() also rejects and removes any outstanding Discord requests.
+      this.dispose()
     }
-    this.dispose()
   }
 
   dispose(): void {

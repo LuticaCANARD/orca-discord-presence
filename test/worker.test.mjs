@@ -6,8 +6,14 @@
  */
 
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import net from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { duplexPair } from 'node:stream'
 import test from 'node:test'
 
+import { createFrameDecoder, encodeFrame, OP } from '../dist/lib/discord-ipc.mjs'
 import activate, { deactivate, DEFAULT_CLIENT_ID } from '../dist/main.mjs'
 
 function createFakeOrca({
@@ -559,4 +565,127 @@ test('a focus event supersedes a workspace read already in flight', async () => 
   await event
   assert.equal((await report).headerText, 'new-focus')
   await deactivate()
+})
+
+// Exercise the real IPC client and its pending requests without contacting local Discord.
+function discordPeer(t, { acknowledgeClear }) {
+  const previous = process.env.XDG_RUNTIME_DIR
+  const dir = mkdtempSync(join(tmpdir(), 'presence-'))
+  writeFileSync(join(dir, 'discord-ipc-0'), '')
+  process.env.XDG_RUNTIME_DIR = dir
+  const [client, server] = duplexPair()
+  t.after(() => {
+    client.destroy()
+    server.destroy()
+    if (previous === undefined) delete process.env.XDG_RUNTIME_DIR
+    else process.env.XDG_RUNTIME_DIR = previous
+    rmSync(dir, { recursive: true, force: true })
+  })
+  t.mock.method(net, 'createConnection', () => {
+    process.nextTick(() => client.emit('connect'))
+    return client
+  })
+  const sent = []
+  const decode = createFrameDecoder()
+  server.on('data', (chunk) => {
+    for (const { op, data } of decode(chunk)) {
+      if (op === OP.HANDSHAKE) {
+        server.write(encodeFrame(OP.FRAME, { evt: 'READY' }))
+      } else if (op === OP.FRAME) {
+        assert.equal(data.cmd, 'SET_ACTIVITY')
+        sent.push(data.args.activity)
+        if (data.args.activity !== null || acknowledgeClear) {
+          server.write(encodeFrame(OP.FRAME, { nonce: data.nonce, data: {} }))
+        }
+      }
+    }
+  })
+  return { client, sent }
+}
+
+test('shutdown stops publishing and closes even if Discord never acknowledges the clear', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { client, sent } = discordPeer(t, { acknowledgeClear: false })
+  const fake = createFakeOrca()
+  activate(fake.orca)
+  await fake.emit('agent.status.changed', {
+    paneKey: 'tab:1', workspaceId: null, state: 'working', receivedAt: Date.now()
+  })
+  assert.equal((await fake.invoke('presence.reconnect')).connected, true)
+  assert.ok(sent[0])
+  const stopped = deactivate()
+  await settle()
+  assert.deepEqual(sent.slice(1), [null])
+  assert.equal(client.destroyed, false, 'give Discord time to acknowledge the clear')
+  await fake.emit('agent.status.changed', {
+    paneKey: 'tab:2', workspaceId: null, state: 'waiting', receivedAt: Date.now()
+  })
+  t.mock.timers.tick(1999)
+  await settle()
+  assert.equal(client.destroyed, true, 'close before Orca ends the worker at 2 s')
+  await stopped
+  t.mock.timers.tick(60_000)
+  await settle()
+  assert.deepEqual(sent.slice(1), [null])
+  assert.equal(fake.storage.get('presence-state').panes['tab:2'], undefined)
+})
+
+test('a suppressed notification leaves the command result intact and is never retried', async (t) => {
+  const fake = createFakeOrca({ settings: { privacy: 'full', header: '{workspace}' } })
+  const call = fake.orca.host.call
+  const notify = t.mock.fn(async () => ({ delivered: false }))
+  fake.orca.host.call = (method, params) =>
+    method === 'notifications.show' ? notify(params) : call(method, params)
+  activate(fake.orca)
+  t.after(deactivate)
+  const status = await fake.invoke('presence.status')
+  assert.equal(status.headerText, 'orca-discord-presence')
+  assert.equal(notify.mock.callCount(), 1)
+  assert.deepEqual(fake.logs, [])
+  notify.mock.mockImplementation(async () => { throw new Error('parent disconnected') })
+  assert.equal((await fake.invoke('presence.status')).headerText, status.headerText)
+  assert.equal(notify.mock.callCount(), 2)
+  assert.equal(fake.logs.length, 1)
+  assert.doesNotMatch(fake.logs[0], /orca-discord-presence/)
+})
+
+test('projected agent metadata stays private and a null workspace stays unassigned', async (t) => {
+  const fake = createFakeOrca()
+  activate(fake.orca)
+  t.after(deactivate)
+  const identity = { workspaceId: 'w1', workspaceListId: 'identity:private-id', kind: 'worktree' }
+  await fake.emit('workspace.created', { ...identity, path: '/repos/app', branch: 'main' })
+  const receivedAt = Date.now()
+  await fake.emit('agent.status.changed', {
+    workspaceId: identity.workspaceId, workspaceListId: identity.workspaceListId,
+    paneKey: 'tab:1', state: 'working', receivedAt,
+    title: 'private-title', terminalId: 'private-terminal', sessionId: 'private-session',
+    mainAgent: { state: 'done', stateStartedAt: receivedAt, outcome: 'success' }
+  })
+  await fake.emit('agent.status.changed', {
+    workspaceId: null, worktreeId: 'w1', paneKey: 'tab:2', state: 'waiting', receivedAt
+  })
+  const { summary } = await fake.invoke('presence.status')
+  assert.deepEqual(summary.activeWorktreeIds, ['w1'])
+  assert.equal(summary.wrappingUp, 1)
+  assert.equal(summary.waiting, 1)
+  assert.doesNotMatch(JSON.stringify([...fake.storage, fake.calls]), /private-/)
+  await fake.emit('workspace.removed', { ...identity, path: '/repos/app' })
+  const after = await fake.invoke('presence.status')
+  assert.equal(after.summary.panes, 1)
+  assert.equal(after.summary.waiting, 1)
+})
+
+test('shutdown closes immediately after Discord acknowledges the clear', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { client, sent } = discordPeer(t, { acknowledgeClear: true })
+  const fake = createFakeOrca()
+  activate(fake.orca)
+  assert.equal((await fake.invoke('presence.reconnect')).connected, true)
+  await deactivate()
+  assert.equal(client.destroyed, true)
+  assert.deepEqual(sent.slice(1), [null])
+  t.mock.timers.tick(10_000)
+  await settle()
+  assert.deepEqual(sent.slice(1), [null])
 })

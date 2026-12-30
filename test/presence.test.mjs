@@ -670,3 +670,9 @@ test('privacy cycles through every level and returns', () => {
   assert.equal(nextPrivacy('minimal'), 'off')
   assert.equal(nextPrivacy('off'), 'full')
 })
+
+test('an inherited XDG runtime directory takes priority and does not duplicate the uid base', () => {
+  const bases = (dir) => posixRuntimeBases({ env: { XDG_RUNTIME_DIR: dir, TMPDIR: '/tmp' }, uid: 42 })
+  assert.deepEqual(bases('/session'), ['/session', '/run/user/42', '/tmp'])
+  assert.deepEqual(bases('/run/user/42'), ['/run/user/42', '/tmp'])
+})
